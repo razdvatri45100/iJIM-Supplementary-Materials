@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Immersive Robotics Laboratory — Functional Prototype v0.4</title>
+<style>
+:root{
+  --bg:#07111f;
+  --bg2:#0b1628;
+  --panel:#0e1a2d;
+  --panel2:#111f34;
+  --panel3:#14243b;
+  --ink:#f7fbff;
+  --muted:#8ea3bc;
+  --line:rgba(152,173,201,.18);
+  --cyan:#39d9ff;
+  --cyan2:#0ea5e9;
+  --violet:#8b5cf6;
+  --green:#35d07f;
+  --amber:#f6b94b;
+  --red:#ff6b77;
+  --shadow:0 22px 70px rgba(0,0,0,.28);
+  --radius:18px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  color:var(--ink);
+  background:
+    radial-gradient(circle at 18% 10%,rgba(57,217,255,.11),transparent 28%),
+    radial-gradient(circle at 92% 18%,rgba(139,92,246,.12),transparent 24%),
+    linear-gradient(180deg,#07111f 0%,#091524 55%,#07111f 100%);
+  min-height:100vh;
+}
+button,input,select,textarea{font:inherit}
+button{color:inherit}
+::selection{background:rgba(57,217,255,.25)}
+
+.app{display:grid;grid-template-columns:286px 1fr;min-height:100vh}
+.sidebar{
+  position:sticky;top:0;height:100vh;overflow:auto;
+  padding:24px 18px;
+  border-right:1px solid var(--line);
+  background:linear-gradient(180deg,rgba(9,20,36,.97),rgba(7,16,29,.98));
+  backdrop-filter:blur(18px);
+}
+.brand-wrap{display:flex;gap:12px;align-items:center;margin-bottom:26px;padding:0 8px}
+.logo{
+  width:42px;height:42px;border-radius:14px;position:relative;flex:0 0 42px;
+  background:linear-gradient(145deg,rgba(57,217,255,.22),rgba(139,92,246,.18));
+  border:1px solid rgba(57,217,255,.28);box-shadow:0 0 28px rgba(57,217,255,.09) inset;
+}
+.logo:before,.logo:after{content:"";position:absolute;border-radius:999px;background:var(--cyan);box-shadow:0 0 16px rgba(57,217,255,.72)}
+.logo:before{width:8px;height:8px;left:10px;top:20px}
+.logo:after{width:8px;height:8px;right:9px;top:11px}
+.logo i{position:absolute;width:18px;height:3px;left:12px;top:18px;background:linear-gradient(90deg,var(--cyan),var(--violet));transform:rotate(-28deg);border-radius:99px}
+.brand{font-weight:760;font-size:15px;line-height:1.28;letter-spacing:-.2px}
+.version{font-size:11px;color:#6f839d;margin-top:4px}
+.nav-label{font-size:10px;text-transform:uppercase;letter-spacing:1.4px;color:#5f7590;margin:18px 10px 8px;font-weight:800}
+.nav{display:grid;gap:5px}
+.nav button{
+  width:100%;display:flex;align-items:center;gap:11px;text-align:left;border:1px solid transparent;
+  background:transparent;color:#a9bbcf;padding:10px 11px;border-radius:12px;cursor:pointer;transition:.2s ease;
+}
+.nav button:hover{background:rgba(255,255,255,.045);color:#eaf6ff;border-color:rgba(255,255,255,.05)}
+.nav button.active{
+  background:linear-gradient(90deg,rgba(57,217,255,.13),rgba(57,217,255,.04));
+  color:#fff;border-color:rgba(57,217,255,.16);box-shadow:inset 3px 0 0 var(--cyan);
+}
+.nav .icon{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:rgba(255,255,255,.045);font-size:13px;color:#cdefff}
+.nav button.active .icon{background:rgba(57,217,255,.12);color:var(--cyan)}
+.sidebar-footer{margin-top:22px;padding:14px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.025)}
+.sidebar-footer strong{display:block;font-size:12px;margin-bottom:6px;color:#dbeafe}
+.small{font-size:11.5px;color:#71869f;line-height:1.55}
+
+.main{min-width:0;padding:22px 30px 54px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:22px}
+.crumb{font-size:12px;color:#6f839d;display:flex;align-items:center;gap:7px}.crumb b{color:#cfe3f7;font-weight:650}
+.top-actions{display:flex;align-items:center;gap:12px}
+.badge{font-size:11px;padding:7px 10px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.035);color:#cbd9e8;white-space:nowrap}
+.badge.live{border-color:rgba(53,208,127,.2);background:rgba(53,208,127,.07);color:#9cf2c2}
+.progress-wrap{width:190px}
+.progress-head{font-size:10px;color:#6f839d;display:flex;justify-content:space-between;margin-bottom:6px}
+.progress{height:7px;background:rgba(255,255,255,.065);border-radius:999px;overflow:hidden;border:1px solid rgba(255,255,255,.04)}
+.progress>div{height:100%;width:0%;background:linear-gradient(90deg,var(--cyan),var(--violet));box-shadow:0 0 12px rgba(57,217,255,.42);transition:width .35s ease}
+
+.screen{display:none;animation:fade .26s ease}.screen.active{display:block}@keyframes fade{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:none}}
+h1{font-size:30px;line-height:1.15;margin:0 0 8px;letter-spacing:-.6px}
+h2{font-size:20px;margin:24px 0 12px;letter-spacing:-.25px}
+h3{font-size:15px;margin:0 0 8px}p{line-height:1.55}.muted{color:var(--muted)}
+.kicker{display:inline-flex;align-items:center;gap:7px;font-size:10px;letter-spacing:1.3px;text-transform:uppercase;color:#91dcff;font-weight:800;margin-bottom:10px}
+.kicker:before{content:"";width:17px;height:1px;background:var(--cyan)}
+
+.hero{
+  position:relative;overflow:hidden;border:1px solid var(--line);border-radius:24px;
+  padding:34px 38px;min-height:300px;background:
+  radial-gradient(circle at 85% 20%,rgba(57,217,255,.14),transparent 34%),
+  radial-gradient(circle at 65% 100%,rgba(139,92,246,.15),transparent 37%),
+  linear-gradient(145deg,rgba(15,29,49,.98),rgba(9,20,35,.98));box-shadow:var(--shadow)
+}
+.hero:after{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(255,255,255,.024) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.024) 1px,transparent 1px);background-size:32px 32px;mask-image:linear-gradient(90deg,transparent,black)}
+.hero-copy{max-width:670px;position:relative;z-index:2}.hero h1{font-size:42px;max-width:650px}.hero p{font-size:15px;max-width:650px;color:#9fb3c9;margin:12px 0 24px}
+.hero-art{position:absolute;right:24px;bottom:-8px;width:360px;height:260px;opacity:.78;z-index:1;filter:drop-shadow(0 20px 40px rgba(0,0,0,.35))}
+.hero-art .glow{filter:drop-shadow(0 0 9px rgba(57,217,255,.45))}
+.cta-row{display:flex;gap:10px;flex-wrap:wrap}
+.btn{border:1px solid transparent;background:linear-gradient(135deg,var(--cyan2),#6d5dfc);color:#fff;padding:10px 14px;border-radius:11px;cursor:pointer;font-weight:700;font-size:12px;box-shadow:0 10px 24px rgba(14,165,233,.18);transition:.2s}
+.btn:hover{transform:translateY(-1px);filter:brightness(1.06)}
+.btn.secondary,.btn.ghost{background:rgba(255,255,255,.035);border-color:var(--line);box-shadow:none;color:#d9e8f6}.btn.secondary:hover,.btn.ghost:hover{background:rgba(255,255,255,.065)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:14px}
+.stat{border:1px solid var(--line);border-radius:16px;padding:15px 16px;background:linear-gradient(145deg,rgba(17,31,52,.88),rgba(11,22,39,.88));min-height:112px}
+.stat-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.stat-icon{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:rgba(57,217,255,.08);border:1px solid rgba(57,217,255,.12);color:#8ae8ff;font-weight:800}
+.stat .num{font-size:28px;font-weight:800;margin-top:13px;letter-spacing:-.7px}.stat .label{font-size:11px;color:#7f94ad;margin-top:1px}
+
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:15px}.card{background:linear-gradient(145deg,rgba(17,31,52,.9),rgba(10,21,38,.92));border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:0 12px 36px rgba(0,0,0,.14)}
+.span-4{grid-column:span 4}.span-5{grid-column:span 5}.span-6{grid-column:span 6}.span-7{grid-column:span 7}.span-8{grid-column:span 8}.span-12{grid-column:span 12}
+.section-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:16px}.section-head p{margin:0}.section-head .side-note{font-size:11px;color:#667e98}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.pill{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;padding:6px 8px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.03);color:#9fb4ca}.pill:before{content:"";width:5px;height:5px;border-radius:99px;background:var(--cyan)}
+
+.path-card{margin-top:15px;display:grid;grid-template-columns:1fr 1.15fr;gap:15px}.path-steps{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:16px}.path-step{padding:10px 8px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.022);text-align:center;font-size:10px;color:#7890aa}.path-step b{display:block;font-size:14px;color:#d9e8f6;margin-bottom:4px}.path-step.hot{border-color:rgba(57,217,255,.2);background:rgba(57,217,255,.06)}
+.feature-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.feature{border:1px solid var(--line);border-radius:14px;padding:13px;background:rgba(255,255,255,.02)}.feature strong{font-size:12px}.feature p{font-size:10.5px;color:#71869f;margin:5px 0 0}
+
+.curriculum-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.week-card{border:1px solid var(--line);border-radius:16px;background:linear-gradient(145deg,rgba(17,31,52,.86),rgba(10,21,38,.9));padding:15px;cursor:pointer;transition:.2s;min-height:150px;position:relative;overflow:hidden}.week-card:hover{transform:translateY(-2px);border-color:rgba(57,217,255,.22)}.week-card.open{border-color:rgba(57,217,255,.28);background:linear-gradient(145deg,rgba(17,37,60,.96),rgba(10,22,40,.96))}.week-top{display:flex;justify-content:space-between;gap:8px;align-items:center}.week-num{font-size:11px;color:#5f7894;font-weight:800;text-transform:uppercase;letter-spacing:.8px}.mode{font-size:9px;font-weight:800;letter-spacing:.6px;padding:5px 7px;border-radius:999px;background:rgba(139,92,246,.09);border:1px solid rgba(139,92,246,.18);color:#b9a7ff}.mode.ar{background:rgba(57,217,255,.08);border-color:rgba(57,217,255,.16);color:#91eaff}.mode.mr{background:rgba(53,208,127,.08);border-color:rgba(53,208,127,.18);color:#8ee4b4}.week-title{font-size:14px;font-weight:740;line-height:1.3;margin:12px 0 8px}.week-perf{font-size:11px;color:#7f94ad;line-height:1.45}.week-detail{display:none;margin-top:12px;padding-top:11px;border-top:1px solid var(--line);font-size:10.5px;color:#9fb4ca;line-height:1.5}.week-card.open .week-detail{display:block}.week-detail b{color:#d9ecfb}
+
+.robotwrap{display:grid;grid-template-columns:minmax(0,1.3fr) 320px;gap:15px}.robot-stage{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:16px;background:radial-gradient(circle at 70% 30%,rgba(57,217,255,.09),transparent 30%),linear-gradient(180deg,#07121f,#0a1727);min-height:480px}.robot-stage:before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:30px 30px;pointer-events:none}.stage-label{position:absolute;top:14px;left:14px;z-index:3;font-size:10px;padding:6px 8px;border:1px solid var(--line);border-radius:999px;background:rgba(6,16,29,.7);color:#8ea3bc}.robot{width:100%;height:450px;display:block;position:relative;z-index:2}.control label{display:flex;justify-content:space-between;gap:10px;font-size:11px;font-weight:700;margin:16px 0 7px;color:#a9bdd2}.control label span{color:#68dcff}.control input[type=range]{width:100%;accent-color:#39d9ff}.feedback{padding:12px 13px;border-radius:12px;background:rgba(255,255,255,.028);border:1px solid var(--line);margin-top:13px;font-size:11px;color:#99adc4;line-height:1.5}.note{padding:12px 13px;border-left:3px solid var(--cyan);background:rgba(57,217,255,.045);margin-top:12px;border-radius:0 10px 10px 0;font-size:10.8px;color:#8fa6be;line-height:1.5}.ok{color:#7ce4aa;font-weight:800}.warn{color:#ffd27f;font-weight:800}.bad{color:#ff8f98;font-weight:800}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+
+.assembly-layout{display:grid;grid-template-columns:1fr 1fr;gap:15px}.parts,.slots{min-height:390px;border:1px dashed rgba(151,174,203,.26);border-radius:15px;padding:12px;background:rgba(255,255,255,.018)}.part{padding:12px 13px;border:1px solid var(--line);background:linear-gradient(145deg,rgba(23,42,68,.92),rgba(14,27,47,.92));border-radius:12px;margin:8px 0;cursor:grab;display:flex;align-items:center;gap:10px;font-size:12px;color:#cfe0ef;transition:.2s}.part:before{content:"⋮⋮";letter-spacing:-2px;color:#57708c}.part:hover{border-color:rgba(57,217,255,.22);transform:translateX(2px)}.slot{padding:13px;border:1px dashed rgba(151,174,203,.24);border-radius:12px;margin:8px 0;min-height:50px;background:rgba(255,255,255,.016);font-size:11px;color:#71869f}.slot.filled{border-style:solid;border-color:rgba(53,208,127,.28);background:rgba(53,208,127,.05);color:#bcebd0}.slot strong{color:#dbeaf8}.slot .stepbubble{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:8px;margin-right:8px;background:rgba(255,255,255,.045);color:#91a7bf;font-size:10px;font-weight:800}.slot.filled .stepbubble{background:rgba(53,208,127,.11);color:#9be2b9}
+
+.code-shell{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#06101c}.code-head{height:38px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:1px solid var(--line);background:#0a1626}.dots{display:flex;gap:6px}.dots i{display:block;width:8px;height:8px;border-radius:99px;background:#2b3d54}.dots i:nth-child(1){background:#ff6b77}.dots i:nth-child(2){background:#f6b94b}.dots i:nth-child(3){background:#35d07f}.codearea{width:100%;min-height:275px;resize:vertical;background:#07111f;color:#d9e8f6;border:0;outline:0;padding:16px 18px;font:12px/1.65 "SFMono-Regular",Consolas,"Liberation Mono",monospace}.console{min-height:145px;background:#06101b;color:#92e9b6;border:1px solid var(--line);border-radius:13px;padding:13px 14px;font:11px/1.6 "SFMono-Regular",Consolas,monospace;white-space:pre-wrap}.scene{height:245px;border:1px solid var(--line);border-radius:14px;position:relative;overflow:hidden;background:linear-gradient(180deg,#091524,#07111f)}.scene:before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:24px 24px}.arm{position:absolute;left:40px;bottom:30px;width:100px;height:150px}.base{position:absolute;bottom:0;left:18px;width:65px;height:20px;background:linear-gradient(90deg,#19324c,#26506e);border-radius:5px}.seg1,.seg2{position:absolute;width:13px;background:linear-gradient(#2b5c7e,#17324e);transform-origin:50% 100%;border-radius:7px}.seg1{height:84px;bottom:18px;left:43px;transform:rotate(15deg)}.seg2{height:66px;bottom:93px;left:61px;transform:rotate(45deg)}.grip{position:absolute;width:30px;height:13px;border:3px solid #3bd7ff;border-top:0;bottom:145px;left:100px}.obj{position:absolute;width:28px;height:28px;background:linear-gradient(145deg,#a8b7c8,#60738a);left:190px;bottom:28px;border-radius:5px;transition:all .6s;box-shadow:0 0 20px rgba(255,255,255,.08)}.target{position:absolute;width:56px;height:12px;border:2px dashed rgba(57,217,255,.55);right:50px;bottom:25px;border-radius:6px}
+
+
+/* v0.4 programming-learning redesign */
+.program-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 14px}
+.program-tab{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:12px 14px;border-radius:13px;border:1px solid var(--line);background:rgba(255,255,255,.025);color:#8fa5bd;cursor:pointer;text-align:left;transition:.2s}
+.program-tab span{font-size:9px;text-transform:uppercase;letter-spacing:1px;color:#607a96;font-weight:800}.program-tab b{font-size:12px;color:#c7d8e8}.program-tab:hover{background:rgba(255,255,255,.045);border-color:rgba(57,217,255,.18)}.program-tab.active{background:rgba(57,217,255,.075);border-color:rgba(57,217,255,.28);box-shadow:inset 3px 0 0 var(--cyan)}.program-tab.active span{color:#74e4ff}.program-tab.active b{color:#fff}
+.program-brief{display:grid;grid-template-columns:1fr minmax(250px,360px);gap:18px;align-items:center;margin-bottom:15px;padding:16px 18px}.program-brief h2{font-size:17px}.success-box{border:1px solid rgba(53,208,127,.18);background:rgba(53,208,127,.045);border-radius:12px;padding:11px 12px}.success-box strong{display:block;color:#a8ebc5;font-size:10.5px;margin-bottom:5px}.success-box span{font-size:10.5px;color:#7f9e91;line-height:1.45}
+.program-grid{align-items:start}.editor-heading{display:flex;justify-content:space-between;align-items:end;gap:12px}.editor-heading h3{margin:0 0 8px}.command-groups{display:grid;gap:8px;margin-bottom:10px}.command-group{display:flex;align-items:flex-start;gap:10px}.command-group>span{width:78px;flex:0 0 78px;padding-top:7px;font-size:9px;text-transform:uppercase;letter-spacing:.7px;color:#607a96;font-weight:800}.toolbar.compact{margin:0;gap:6px}.toolbar.compact .btn{padding:7px 9px;font-size:10px}.sensor-command.dimmed{opacity:.38}.program-actions{margin-bottom:12px}
+.workcell-card{position:sticky;top:18px}.workcell-help{font-size:10.8px;margin:4px 0 11px}.workcell-status{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:9px 0}.workcell-status>div{padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.02)}.workcell-status span{display:block;font-size:8.5px;text-transform:uppercase;letter-spacing:.7px;color:#5f7894;margin-bottom:4px}.workcell-status b{display:block;font-size:10.5px;color:#d9e8f6;font-weight:700}
+.scene-label{position:absolute;z-index:2;font-size:8px;font-weight:900;letter-spacing:1px;color:#6a819b;bottom:10px}.pick-label{left:170px}.place-label{right:52px}.seg1,.seg2,.grip{transition:transform .45s ease,left .45s ease,bottom .45s ease}.grip.closed{width:21px;left:104px;border-color:#7ce4aa}
+.execution-flow{display:flex;align-items:center;gap:5px;overflow:auto;padding:10px 0 2px}.flow-step{position:relative;min-width:54px;padding:7px 7px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.02);text-align:center;font-size:8.5px;color:#6f859e;transition:.2s}.flow-step:not(:last-child):after{content:'›';position:absolute;right:-7px;top:5px;color:#465d77;z-index:3}.flow-step.active{border-color:rgba(246,185,75,.35);background:rgba(246,185,75,.07);color:#ffd27f;box-shadow:0 0 16px rgba(246,185,75,.06)}.flow-step.done{border-color:rgba(53,208,127,.24);background:rgba(53,208,127,.045);color:#9be6bb}
+.console{min-height:132px}.codearea{min-height:250px}
+@media(max-width:1050px){.program-brief{grid-template-columns:1fr}.workcell-card{position:relative;top:auto}.program-tabs{grid-template-columns:1fr}}
+
+.support-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.support-card{position:relative;border:1px solid var(--line);border-radius:16px;padding:17px;background:linear-gradient(145deg,rgba(17,31,52,.86),rgba(10,21,38,.9));overflow:hidden}.support-card:before{content:"";position:absolute;width:80px;height:80px;border-radius:999px;right:-26px;top:-31px;background:rgba(57,217,255,.04)}.support-card .level{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#687f98;font-weight:800}.support-card h3{margin:7px 0 6px;font-size:16px}.support-card p{font-size:11px;color:#8196ae;min-height:52px}.support-card.active{border-color:rgba(57,217,255,.28);box-shadow:0 0 0 1px rgba(57,217,255,.05) inset}.support-card.active:after{content:"ACTIVE";position:absolute;right:11px;bottom:10px;font-size:8px;letter-spacing:1px;font-weight:900;color:#5de3ff}
+
+.quiz-wrap{max-width:920px}.q{padding:15px;border:1px solid var(--line);border-radius:14px;margin:10px 0;background:linear-gradient(145deg,rgba(17,31,52,.7),rgba(10,21,38,.82))}.q-head{display:flex;gap:10px;align-items:flex-start}.q-num{width:26px;height:26px;flex:0 0 26px;border-radius:9px;display:grid;place-items:center;background:rgba(57,217,255,.08);border:1px solid rgba(57,217,255,.14);color:#86e8ff;font-size:10px;font-weight:900}.q b{font-size:12px;line-height:1.4}.q-options{margin:10px 0 0 36px;display:grid;gap:7px}.q label{display:flex;gap:8px;align-items:center;font-size:11px;color:#8fa4bc;padding:8px 9px;border-radius:9px;border:1px solid transparent;cursor:pointer}.q label:hover{background:rgba(255,255,255,.025);border-color:var(--line)}.q input{accent-color:#39d9ff}.score-strip{display:flex;align-items:center;gap:13px}.score-orb{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);background:rgba(57,217,255,.04);font-size:12px;font-weight:800;color:#9deaff}
+
+
+/* v0.3 functional-state enhancements */
+.verification-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.verify-item{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid var(--line);border-radius:13px;background:rgba(255,255,255,.02);font-size:11px;color:#8fa4bc}
+.verify-dot{width:10px;height:10px;border-radius:50%;background:#53677f;box-shadow:0 0 0 4px rgba(83,103,127,.08);flex:0 0 10px}
+.verify-item.pass{border-color:rgba(53,208,127,.24);background:rgba(53,208,127,.045);color:#bdebd1}.verify-item.pass .verify-dot{background:var(--green);box-shadow:0 0 0 4px rgba(53,208,127,.09),0 0 14px rgba(53,208,127,.3)}
+.verify-item.fail{border-color:rgba(255,107,119,.25);background:rgba(255,107,119,.045);color:#ffc0c5}.verify-item.fail .verify-dot{background:var(--red)}
+.verify-item strong{color:#d8e9f7;font-size:11px}.verify-text{display:flex;flex-direction:column;gap:2px}
+.verify-state{font-size:9.5px;color:#647b95}.verify-item.pass .verify-state{color:#7bdba5}.verify-item.fail .verify-state{color:#ff9ba4}
+.toggle-on{border-color:rgba(57,217,255,.32)!important;background:rgba(57,217,255,.09)!important;color:#9cecff!important}
+.assembly-meter{display:flex;align-items:center;gap:10px;margin:10px 0 2px;font-size:10px;color:#71869f}.assembly-track{height:6px;flex:1;background:rgba(255,255,255,.055);border-radius:999px;overflow:hidden}.assembly-fill{height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--green));transition:width .25s ease}
+.part{user-select:none}.part.selected{border-color:rgba(57,217,255,.38);background:rgba(57,217,255,.08)}.part:focus-visible,.week-card:focus-visible,.btn:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.sensor-strip{display:flex;align-items:center;gap:8px;margin:10px 0 12px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.02);font-size:10px;color:#7890aa}.sensor-light{width:8px;height:8px;border-radius:50%;background:#5d7189}.sensor-light.active{background:var(--green);box-shadow:0 0 12px rgba(53,208,127,.7)}.sensor-light.busy{background:var(--amber);box-shadow:0 0 12px rgba(246,185,75,.6)}
+.q.correct{border-color:rgba(53,208,127,.25);background:rgba(53,208,127,.035)}.q.incorrect{border-color:rgba(255,107,119,.24);background:rgba(255,107,119,.035)}.q label.correct-answer{border-color:rgba(53,208,127,.22);background:rgba(53,208,127,.06);color:#a7eac4}.q label.wrong-answer{border-color:rgba(255,107,119,.18);background:rgba(255,107,119,.05);color:#ffabb2}
+.hint-panel{display:none;margin-top:10px;padding:10px 12px;border:1px solid rgba(57,217,255,.16);border-radius:10px;background:rgba(57,217,255,.04);font-size:10.5px;color:#91a9c0;line-height:1.5}.hint-panel.show{display:block}
+@media(max-width:900px){.verification-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:620px){.verification-grid{grid-template-columns:1fr}}
+
+@media(max-width:1180px){.stats{grid-template-columns:repeat(2,1fr)}.curriculum-grid{grid-template-columns:repeat(2,1fr)}.path-card{grid-template-columns:1fr}.hero-art{opacity:.28}.hero-copy{max-width:720px}}
+@media(max-width:900px){.app{grid-template-columns:1fr}.sidebar{position:relative;height:auto}.nav{grid-template-columns:repeat(2,minmax(0,1fr))}.main{padding:18px}.grid{display:block}.card{margin-bottom:12px}.robotwrap,.assembly-layout,.support-grid{grid-template-columns:1fr}.hero h1{font-size:34px}.hero{padding:28px}.path-steps{grid-template-columns:repeat(3,1fr)}.progress-wrap{display:none}}
+@media(max-width:620px){.stats,.curriculum-grid,.feature-grid{grid-template-columns:1fr}.nav{grid-template-columns:1fr}.topbar{align-items:flex-start}.top-actions{flex-direction:column;align-items:flex-end}.hero h1{font-size:29px}.hero-art{display:none}.path-steps{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand-wrap">
+      <div class="logo"><i></i></div>
+      <div>
+        <div class="brand">Immersive Robotics<br>Laboratory</div>
+        <div class="version">Functional prototype · v0.4</div>
+      </div>
+    </div>
+
+    <div class="nav-label">Overview</div>
+    <div class="nav">
+      <button class="active" data-screen="dashboard"><span class="icon">◈</span><span>Dashboard</span></button>
+      <button data-screen="curriculum"><span class="icon">12</span><span>12-Week Module</span></button>
+    </div>
+
+    <div class="nav-label">Learning environment</div>
+    <div class="nav">
+      <button data-screen="visualization"><span class="icon">3D</span><span>1. 3D Visualization</span></button>
+      <button data-screen="assembly"><span class="icon">⌘</span><span>2A. Virtual Assembly</span></button>
+      <button data-screen="programming"><span class="icon">&lt;/&gt;</span><span>2B. Programming</span></button>
+      <button data-screen="education"><span class="icon">ED</span><span>3. Educational Support</span></button>
+      <button data-screen="assessment"><span class="icon">✓</span><span>4. Assessment & Feedback</span></button>
+    </div>
+
+    <div class="sidebar-footer">
+      <strong>Prototype scope</strong>
+      <div class="small">Desktop interaction model for expert review and usability testing. AR/VR/MR headset tracking is represented conceptually.</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div class="crumb"><span>Immersive Robotics</span><span>›</span><b id="crumbText">Dashboard</b></div>
+      <div class="top-actions">
+        <span class="badge live" id="modeBadge">● Desktop simulation</span>
+        <span class="badge" id="taskBadge">Status: Ready</span>
+        <div class="progress-wrap">
+          <div class="progress-head"><span>Prototype progress</span><span id="progressText">0%</span></div>
+          <div class="progress"><div id="globalProgress"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <section id="dashboard" class="screen active">
+      <div class="hero">
+        <div class="hero-copy">
+          <div class="kicker">Evidence-informed immersive learning</div>
+          <h1>Learn robotics by seeing, building, programming and debugging.</h1>
+          <p>A functional browser prototype for the proposed 12-week Immersive Robotics Laboratory — designed to make the learning flow tangible before full AR/VR/MR development.</p>
+          <div class="cta-row">
+            <button class="btn" onclick="go('curriculum')">Explore the 12-week pathway</button>
+            <button class="btn secondary" onclick="go('visualization')">Open robot explorer</button>
+          </div>
+        </div>
+        <svg class="hero-art" viewBox="0 0 420 300" aria-hidden="true">
+          <defs>
+            <linearGradient id="hg" x1="0" x2="1"><stop offset="0" stop-color="#39d9ff"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient>
+          </defs>
+          <g opacity=".28" stroke="#5a7898" fill="none">
+            <circle cx="245" cy="152" r="118"/><circle cx="245" cy="152" r="82"/><path d="M90 238 H386"/><path d="M245 28 V276"/>
+          </g>
+          <g class="glow" stroke="url(#hg)" stroke-linecap="round" fill="none">
+            <path stroke-width="20" d="M183 242 L186 170"/>
+            <path stroke-width="17" d="M186 170 L264 125"/>
+            <path stroke-width="14" d="M264 125 L321 83"/>
+          </g>
+          <g fill="#0b1628" stroke="#6ee6ff" stroke-width="5">
+            <circle cx="183" cy="242" r="16"/><circle cx="186" cy="170" r="14"/><circle cx="264" cy="125" r="12"/>
+          </g>
+          <path d="M315 75 h44 v20 h-44" fill="none" stroke="#9aeaff" stroke-width="7"/>
+          <rect x="153" y="242" width="63" height="24" rx="8" fill="#16304a" stroke="#3fdcff"/>
+        </svg>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><div class="stat-top"><div><div class="num">4</div><div class="label">integrated system modules</div></div><div class="stat-icon">M</div></div></div>
+        <div class="stat"><div class="stat-top"><div><div class="num">12</div><div class="label">evidence-informed weeks</div></div><div class="stat-icon">W</div></div></div>
+        <div class="stat"><div class="stat-top"><div><div class="num">24h</div><div class="label">proposed contact time</div></div><div class="stat-icon">T</div></div></div>
+        <div class="stat"><div class="stat-top"><div><div class="num">1</div><div class="label">integrated capstone task</div></div><div class="stat-icon">C</div></div></div>
+      </div>
+
+      <div class="path-card">
+        <div class="card">
+          <div class="kicker">Learning progression</div>
+          <h2 style="margin-top:0">From orientation to independent performance</h2>
+          <p class="muted" style="font-size:12px;margin-top:0">The sequence mirrors the module design: conceptual understanding first, then guided manipulation, programming, integration, troubleshooting and transfer.</p>
+          <div class="path-steps">
+            <div class="path-step hot"><b>01</b>Orient</div><div class="path-step"><b>02</b>Visualize</div><div class="path-step"><b>03</b>Manipulate</div><div class="path-step"><b>04</b>Program</div><div class="path-step"><b>05</b>Integrate</div><div class="path-step"><b>06</b>Diagnose</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="kicker">What experts can test</div>
+          <div class="feature-grid">
+            <div class="feature"><strong>Robot exploration</strong><p>Joints, labels, frames and motion-limit feedback.</p></div>
+            <div class="feature"><strong>Virtual assembly</strong><p>Sequencing, dependencies and corrective feedback.</p></div>
+            <div class="feature"><strong>Programming logic</strong><p>Motion sequence validation, debugging and execution.</p></div>
+            <div class="feature"><strong>Instructional scaffolding</strong><p>Guided → Assisted → Independent support.</p></div>
+            <div class="feature"><strong>Assessment</strong><p>Diagnostic questions and performance-oriented feedback.</p></div>
+            <div class="feature"><strong>Learning flow</strong><p>12-week progression and mode allocation across AR/VR/MR.</p></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:15px">
+        <div class="section-head" style="margin-bottom:8px">
+          <div><div class="kicker">Functional verification</div><h2 style="margin:0 0 6px">Every prototype component can be checked</h2><p class="muted" style="font-size:11px;margin:0">Run the built-in diagnostic to confirm that the navigation, curriculum, robot controls, assembly logic, programming validator, scaffolding and assessment engine are available.</p></div>
+          <button class="btn secondary" onclick="runSystemCheck()">Run functional check</button>
+        </div>
+        <div id="verificationGrid" class="verification-grid">
+          <div class="verify-item" data-check="navigation"><span class="verify-dot"></span><div class="verify-text"><strong>Navigation</strong><span class="verify-state">Not checked</span></div></div>
+          <div class="verify-item" data-check="curriculum"><span class="verify-dot"></span><div class="verify-text"><strong>12-week curriculum</strong><span class="verify-state">Not checked</span></div></div>
+          <div class="verify-item" data-check="visualization"><span class="verify-dot"></span><div class="verify-text"><strong>Robot explorer</strong><span class="verify-state">Not checked</span></div></div>
+          <div class="verify-item" data-check="assembly"><span class="verify-dot"></span><div class="verify-text"><strong>Assembly engine</strong><span class="verify-state">Not checked</span></div></div>
+          <div class="verify-item" data-check="programming"><span class="verify-dot"></span><div class="verify-text"><strong>Programming validator</strong><span class="verify-state">Not checked</span></div></div>
+          <div class="verify-item" data-check="education"><span class="verify-dot"></span><div class="verify-text"><strong>Scaffolding modes</strong><span class="verify-state">Not checked</span></div></div>
+          <div class="verify-item" data-check="assessment"><span class="verify-dot"></span><div class="verify-text"><strong>Assessment engine</strong><span class="verify-state">Not checked</span></div></div>
+        </div>
+        <div id="verificationSummary" class="feedback" style="margin-top:4px">Diagnostic has not been run yet.</div>
+      </div>
+    </section>
+
+    <section id="curriculum" class="screen">
+      <div class="section-head">
+        <div><div class="kicker">Curriculum map</div><h1>12-Week Learning Module</h1><p class="muted">Select any week to reveal its learning-design rationale and activity focus.</p></div>
+        <div class="side-note">AR = accessible visualization · VR = immersive practice · MR = selected integrative tasks</div>
+      </div>
+      <div id="weeksBody" class="curriculum-grid"></div>
+    </section>
+
+    <section id="visualization" class="screen">
+      <div class="section-head">
+        <div><div class="kicker">System Module 01</div><h1>3D Visualization</h1><p class="muted">Interactive desktop analogue of the proposed AR/VR robot-exploration activity.</p></div>
+      </div>
+      <div class="robotwrap">
+        <div class="robot-stage">
+          <div class="stage-label">ROBOT EXPLORER · LIVE VIEW</div>
+          <svg id="robotSvg" class="robot" viewBox="0 0 680 450">
+            <defs>
+              <linearGradient id="linkGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a688a"/><stop offset="1" stop-color="#173752"/></linearGradient>
+              <linearGradient id="jointGrad" x1="0" x2="1"><stop offset="0" stop-color="#39d9ff"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient>
+              <filter id="glow"><feGaussianBlur stdDeviation="3.5" result="coloredBlur"/><feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+            </defs>
+            <g opacity=".25" stroke="#3b556f" stroke-width="1"><path d="M40 365 H630"/><path d="M340 65 V390"/></g>
+            <g id="axesGroup">
+              <line id="xAxis" x1="74" y1="365" x2="160" y2="365" stroke="#39d9ff" stroke-width="2"/>
+              <line id="yAxis" x1="74" y1="365" x2="74" y2="281" stroke="#8b5cf6" stroke-width="2"/>
+              <text class="axislabel" x="164" y="370" fill="#7cecff" font-size="12">X</text>
+              <text class="axislabel" x="64" y="277" fill="#baa9ff" font-size="12">Y</text>
+            </g>
+            <ellipse cx="340" cy="380" rx="92" ry="13" fill="rgba(0,0,0,.3)"/>
+            <rect id="baseSvg" x="287" y="336" width="106" height="38" rx="10" fill="#17334d" stroke="#3d7698"/>
+            <line id="link1" x1="340" y1="336" x2="340" y2="242" stroke="url(#linkGrad)" stroke-width="30" stroke-linecap="round"/>
+            <circle id="j1" cx="340" cy="336" r="20" fill="#0c1d2d" stroke="url(#jointGrad)" stroke-width="5" filter="url(#glow)"/>
+            <line id="link2" x1="340" y1="242" x2="435" y2="192" stroke="url(#linkGrad)" stroke-width="25" stroke-linecap="round"/>
+            <circle id="j2" cx="340" cy="242" r="18" fill="#0c1d2d" stroke="url(#jointGrad)" stroke-width="5"/>
+            <line id="link3" x1="435" y1="192" x2="500" y2="135" stroke="url(#linkGrad)" stroke-width="20" stroke-linecap="round"/>
+            <circle id="j3" cx="435" cy="192" r="16" fill="#0c1d2d" stroke="url(#jointGrad)" stroke-width="5"/>
+            <g id="gripperGroup"><rect id="gripperSvg" x="490" y="125" width="48" height="20" rx="5" fill="#34cdf1"/><path d="M530 137 l19 -12 M530 137 l19 12" stroke="#89eaff" stroke-width="5" stroke-linecap="round"/></g>
+            <g class="labels" fill="#b7cadf" font-size="12">
+              <text x="401" y="352">Base</text><text x="359" y="327">Joint 1</text><text x="356" y="231">Joint 2</text><text x="451" y="180">Joint 3</text><text x="548" y="140">End effector</text>
+            </g>
+          </svg>
+          <div class="toolbar" style="position:absolute;left:14px;bottom:14px;z-index:5">
+            <button id="labelsBtn" class="btn secondary toggle-on" onclick="toggleLabels()">Labels</button>
+            <button id="axesBtn" class="btn secondary toggle-on" onclick="toggleAxes()">Axes</button>
+            <button id="explodeBtn" class="btn secondary" onclick="toggleExploded()">Exploded view</button>
+            <button class="btn secondary" onclick="resetRobot()">Reset</button>
+          </div>
+        </div>
+        <div class="card control">
+          <div class="kicker">Joint control</div>
+          <h2 style="margin:0 0 4px">Motion panel</h2>
+          <p class="muted" style="font-size:11px;margin:0 0 8px">Adjust joint angles and observe workspace behavior.</p>
+          <label><span style="color:#b9c9d9">Joint 1</span><span id="a1v">0°</span></label>
+          <input id="a1" type="range" min="-90" max="90" value="0">
+          <label><span style="color:#b9c9d9">Joint 2</span><span id="a2v">35°</span></label>
+          <input id="a2" type="range" min="-80" max="110" value="35">
+          <label><span style="color:#b9c9d9">Joint 3</span><span id="a3v">45°</span></label>
+          <input id="a3" type="range" min="-100" max="100" value="45">
+          <div id="robotFeedback" class="feedback">Move the sliders and observe how the links and end effector change.</div>
+          <div class="note"><b>Learning focus:</b> robot anatomy, joints, coordinate frames, workspace, target poses and movement constraints.</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="assembly" class="screen">
+      <div class="section-head"><div><div class="kicker">System Module 02A</div><h1>Virtual Assembly</h1><p class="muted">Build the robot in a mechanically sensible order. The system provides immediate formative feedback.</p></div></div>
+      <div class="assembly-layout">
+        <div class="card"><h3>Component inventory</h3><p class="muted" style="font-size:11px;margin-top:3px">Drag each component to the next available assembly step.</p><div id="parts" class="parts">
+          <div class="part" draggable="true" data-part="Base">Base</div><div class="part" draggable="true" data-part="Shoulder link">Shoulder link</div><div class="part" draggable="true" data-part="Elbow link">Elbow link</div><div class="part" draggable="true" data-part="Wrist">Wrist</div><div class="part" draggable="true" data-part="Gripper">Gripper</div><div class="part" draggable="true" data-part="Sensor">Sensor</div>
+        </div></div>
+        <div class="card"><h3>Assembly sequence</h3><p class="muted" style="font-size:11px;margin-top:3px">Dependencies are validated before each component is accepted.</p><div class="assembly-meter"><span id="assemblyCount">0 / 6 installed</span><div class="assembly-track"><div id="assemblyFill" class="assembly-fill"></div></div></div><div id="slots" class="slots"></div><div id="assemblyFeedback" class="feedback">Begin by installing the robot base. You can drag components or click them in sequence.</div><div class="toolbar"><button class="btn secondary" onclick="resetAssembly()">Reset assembly</button></div></div>
+      </div>
+    </section>
+
+    <section id="programming" class="screen">
+      <div class="section-head">
+        <div>
+          <div class="kicker">System Module 02B</div>
+          <h1>Programming, Debugging & Sensor Control</h1>
+          <p class="muted">Practice the three competencies from Weeks 5–7: write a motion sequence, diagnose a faulty program, and add sensor-triggered logic.</p>
+        </div>
+      </div>
+
+      <div class="program-tabs" aria-label="Programming practice selector">
+        <button class="program-tab active" data-program-lesson="motion" onclick="switchProgrammingLesson('motion')"><span>Week 5</span><b>Motion program</b></button>
+        <button class="program-tab" data-program-lesson="debug" onclick="switchProgrammingLesson('debug')"><span>Week 6</span><b>Debug & recover</b></button>
+        <button class="program-tab" data-program-lesson="sensor" onclick="switchProgrammingLesson('sensor')"><span>Week 7</span><b>Sensor automation</b></button>
+      </div>
+
+      <div class="program-brief card">
+        <div>
+          <div class="kicker">Current practical task</div>
+          <h2 id="programLessonTitle" style="margin:0 0 7px">Week 5 — Program a basic pick-and-place cycle</h2>
+          <p id="programLessonDesc" class="muted" style="margin:0;max-width:850px">Create a safe motion sequence using Home, speed, Pick/Place poses and gripper actions.</p>
+        </div>
+        <div class="success-box">
+          <strong>Success criteria</strong>
+          <span id="programSuccess">Correct order • safe speed • successful transfer • return Home</span>
+        </div>
+      </div>
+
+      <div class="grid program-grid">
+        <div class="card span-7">
+          <div class="editor-heading">
+            <div><div class="kicker">1. Build the routine</div><h3>Command palette</h3></div>
+            <span class="small">Click a command to insert it at the cursor.</span>
+          </div>
+          <div class="command-groups">
+            <div class="command-group"><span>Motion</span><div class="toolbar compact"><button class="btn ghost" onclick="insertCmd('HOME()')">HOME</button><button class="btn ghost" onclick="insertCmd('SET_SPEED(50)')">SET SPEED</button><button class="btn ghost" onclick="insertCmd('MOVEJ(PICK)')">MOVEJ PICK</button><button class="btn ghost" onclick="insertCmd('MOVEL(PLACE)')">MOVEL PLACE</button><button class="btn ghost" onclick="insertCmd('CLOSE_GRIPPER()')">CLOSE</button><button class="btn ghost" onclick="insertCmd('OPEN_GRIPPER()')">OPEN</button></div></div>
+            <div class="command-group"><span>Sensor logic</span><div class="toolbar compact"><button class="btn ghost sensor-command" onclick="insertCmd('WAIT_FOR_OBJECT()')">WAIT FOR OBJECT</button><button class="btn ghost sensor-command" onclick="insertCmd('IF_OBJECT_DETECTED()')">IF DETECTED</button><button class="btn ghost sensor-command" onclick="insertCmd('END_IF()')">END IF</button></div></div>
+          </div>
+
+          <div class="code-shell"><div class="code-head"><div class="dots"><i></i><i></i><i></i></div><span class="small" id="codeFileLabel">week5_motion.rbt</span></div><textarea id="code" class="codearea" spellcheck="false">HOME()
+SET_SPEED(50)</textarea></div>
+
+          <div class="toolbar program-actions">
+            <button id="runBtn" class="btn" onclick="runProgram()">▶ Run program</button>
+            <button class="btn secondary" onclick="validateCurrentProgram()">✓ Validate</button>
+            <button class="btn secondary" onclick="loadProgramExample()">Load correct example</button>
+            <button class="btn secondary" onclick="introduceError()">Inject fault</button>
+            <button class="btn secondary" onclick="clearProgram()">Clear</button>
+          </div>
+
+          <div class="kicker" style="margin-top:15px">2. Read the execution feedback</div>
+          <div id="console" class="console">TASK READY
+Complete the Week 5 motion sequence, then validate or run it.</div>
+        </div>
+
+        <div class="card span-5 workcell-card">
+          <div class="kicker">3. Observe the virtual workcell</div>
+          <h3 id="workcellTitle">Pick-and-place execution</h3>
+          <p class="muted workcell-help" id="workcellHelp">The robot should move to Pick, grip the object, transfer it to Place, release it, and return Home.</p>
+
+          <div class="workcell-status">
+            <div><span>Robot</span><b id="robotState">Home</b></div>
+            <div><span>Gripper</span><b id="gripperState">Open</b></div>
+            <div><span>Sensor</span><b id="sensorText">Not required</b></div>
+          </div>
+          <div class="sensor-strip" id="sensorStrip"><span id="sensorLight" class="sensor-light"></span><span id="sensorSubtext">Sensor logic is introduced in Week 7.</span></div>
+
+          <div class="scene">
+            <div class="scene-label pick-label">PICK</div><div class="scene-label place-label">PLACE</div>
+            <div id="workcellArm" class="arm"><div class="base"></div><div id="workSeg1" class="seg1"></div><div id="workSeg2" class="seg2"></div><div id="workGrip" class="grip"></div></div>
+            <div id="obj" class="obj"></div><div class="target"></div>
+          </div>
+
+          <div class="execution-flow" id="programFlow"></div>
+          <div class="note"><b>Main idea:</b> your code controls the sequence shown above. Validation checks whether the order and safety logic are correct; Run Program executes the accepted sequence in the workcell.</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="education" class="screen">
+      <div class="section-head"><div><div class="kicker">System Module 03</div><h1>Educational Support</h1><p class="muted">Progressive scaffolding reduces instructional support as learner independence increases.</p></div></div>
+      <div class="support-grid">
+        <div class="support-card active" data-level="Guided"><div class="level">Level 01</div><h3>Guided</h3><p>Full step sequence, labels, coordinate frames, examples and proactive warnings.</p><button class="btn secondary" onclick="setSupport('Guided')">Use Guided mode</button></div>
+        <div class="support-card" data-level="Assisted"><div class="level">Level 02</div><h3>Assisted</h3><p>Essential prompts remain visible; examples and hints appear when requested.</p><button class="btn secondary" onclick="setSupport('Assisted')">Use Assisted mode</button></div>
+        <div class="support-card" data-level="Independent"><div class="level">Level 03</div><h3>Independent</h3><p>Only critical warnings remain. Performance is reviewed after task completion.</p><button class="btn secondary" onclick="setSupport('Independent')">Use Independent mode</button></div>
+      </div>
+      <div class="card" style="margin-top:15px"><div class="kicker">Current instructional state</div><h3 id="supportTitle">Current support: Guided</h3><div id="supportContent" class="feedback"></div><div class="toolbar"><button class="btn secondary" onclick="requestHint()">Request contextual hint</button></div><div id="supportHint" class="hint-panel"></div></div>
+    </section>
+
+    <section id="assessment" class="screen">
+      <div class="section-head"><div><div class="kicker">System Module 04</div><h1>Assessment & Feedback</h1><p class="muted">A short diagnostic check with immediate readiness feedback.</p></div></div>
+      <div class="quiz-wrap">
+        <form id="quiz">
+          <div class="q"><div class="q-head"><div class="q-num">01</div><b>Which element changes the relative angle between two robot links?</b></div><div class="q-options"><label><input type="radio" name="q1" value="0"> Sensor</label><label><input type="radio" name="q1" value="1"> Joint</label><label><input type="radio" name="q1" value="0"> Controller cabinet</label></div></div>
+          <div class="q"><div class="q-head"><div class="q-num">02</div><b>Why is an unreachable pose prevented before execution?</b></div><div class="q-options"><label><input type="radio" name="q2" value="1"> To prevent invalid or unsafe motion</label><label><input type="radio" name="q2" value="0"> To make the task more difficult</label><label><input type="radio" name="q2" value="0"> To remove coordinate frames</label></div></div>
+          <div class="q"><div class="q-head"><div class="q-num">03</div><b>What should happen before the robot closes the gripper in the capstone task?</b></div><div class="q-options"><label><input type="radio" name="q3" value="1"> Object detection / presence confirmation</label><label><input type="radio" name="q3" value="0"> Immediate return Home</label><label><input type="radio" name="q3" value="0"> Hide all feedback</label></div></div>
+          <div class="q"><div class="q-head"><div class="q-num">04</div><b>Which support level intentionally minimizes instructional prompts?</b></div><div class="q-options"><label><input type="radio" name="q4" value="0"> Guided</label><label><input type="radio" name="q4" value="0"> Assisted</label><label><input type="radio" name="q4" value="1"> Independent</label></div></div>
+          <div class="q"><div class="q-head"><div class="q-num">05</div><b>A useful error message should include:</b></div><div class="q-options"><label><input type="radio" name="q5" value="1"> Cause, affected element, and next action</label><label><input type="radio" name="q5" value="0"> Only “Error”</label><label><input type="radio" name="q5" value="0"> No recovery option</label></div></div>
+          <div class="toolbar"><button type="button" class="btn" onclick="gradeQuiz()">Submit assessment</button><button type="button" class="btn secondary" onclick="resetQuiz()">Reset assessment</button></div>
+        </form>
+        <div id="quizResult" class="feedback score-strip"><div class="score-orb">—</div><div>No assessment submitted yet.</div></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+const weeks = [
+ [1,"Orientation, Safety and Immersive Laboratory Induction","AR/VR","Navigate the environment; understand safe interaction rules","Technology orientation, safety briefing, baseline robotics check, and an orientation micro-task."],
+ [2,"Robot System Structure and 3D Component Visualization","AR","Identify links, joints, actuators, controllers, sensors and end effectors","Place and inspect a robot model, use exploded views, and map components to functions."],
+ [3,"Joints, Coordinate Frames, Workspace and Motion","AR/VR","Interpret joints, frames, reachability and motion constraints","Manipulate joints, display base/tool frames, test target poses, and compare motion paths."],
+ [4,"Virtual Robot Assembly and Connection Logic","VR","Assemble and verify a virtual robotic system","Complete guided then reduced-guidance assembly, connection checks and fault tasks."],
+ [5,"Robot Programming I: Poses and Motion Commands","VR","Create and execute a valid multi-step motion program","Define Home/Pick/Place poses, motion commands, speed and end-effector actions."],
+ [6,"Robot Programming II: Sequencing, Debugging and Recovery","VR","Diagnose and correct program faults","Identify unreachable targets, collisions, missing actions and unsafe sequences, then recover."],
+ [7,"Sensors, End Effectors and Conditional Control","VR","Integrate sensor state with conditional robot actions","Inspect detection zones, use IF/ELSE logic, and trigger manipulation from object presence."],
+ [8,"AR-Supported Physical–Digital Interaction","AR","Use overlays to connect virtual information with physical setup","Apply labels, guidance, status or telemetry overlays to a robot or mock setup."],
+ [9,"Integrated Automation: Sensor-Triggered Pick-and-Place","VR","Combine sensing, motion, gripping and verification","Prepare, dry-run, execute and optimize a complete sensor-triggered pick-and-place task."],
+ [10,"Remote/Collaborative Robotics and Monitoring","VR/Web","Coordinate operator and monitoring roles","Share control and status information in a paired remote/monitoring scenario."],
+ [11,"Troubleshooting, Maintenance and Safe Recovery","VR/MR","Diagnose faults and follow a safe recovery process","Identify fault type, select evidence, complete a recovery sequence, and justify actions."],
+ [12,"Capstone Integration, Assessment, Debrief and Transfer","VR/MR","Complete an independent integrated robotics challenge","Perform the final task with minimal guidance, review metrics, debrief and connect learning to physical practice."]
+];
+
+const navButtons=[...document.querySelectorAll('.nav button')];
+const names={dashboard:'Dashboard',curriculum:'12-Week Module',visualization:'3D Visualization',assembly:'Virtual Assembly',programming:'Programming & Debugging',education:'Educational Support',assessment:'Assessment & Feedback'};
+const milestones={curriculum:false,visualization:false,assembly:false,programming:false,education:false,assessment:false};
+function recomputeProgress(){const done=Object.values(milestones).filter(Boolean).length;const pct=Math.round(done/Object.keys(milestones).length*100);document.getElementById('globalProgress').style.width=pct+'%';document.getElementById('progressText').textContent=pct+'%'}
+function completeMilestone(key){if(key in milestones){milestones[key]=true;recomputeProgress()}}
+function setStatus(t){document.getElementById('taskBadge').textContent='Status: '+t}
+function go(id){
+  if(!document.getElementById(id))return;
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  navButtons.forEach(b=>b.classList.toggle('active',b.dataset.screen===id));
+  document.getElementById('crumbText').textContent=names[id]||id;
+  if(id==='curriculum')completeMilestone('curriculum');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+navButtons.forEach(b=>b.addEventListener('click',()=>go(b.dataset.screen)));
+
+const weeksBody=document.getElementById('weeksBody');
+weeks.forEach(w=>{
+  const div=document.createElement('div');const modeClass=w[2].includes('MR')?'mr':(w[2].includes('AR')&&!w[2].includes('VR')?'ar':'');
+  div.className='week-card';div.tabIndex=0;div.setAttribute('role','button');div.setAttribute('aria-expanded','false');
+  div.innerHTML=`<div class="week-top"><div class="week-num">Week ${String(w[0]).padStart(2,'0')}</div><div class="mode ${modeClass}">${w[2]}</div></div><div class="week-title">${w[1]}</div><div class="week-perf">${w[3]}</div><div class="week-detail"><b>Learning design:</b> ${w[4]}</div>`;
+  const toggle=()=>{div.classList.toggle('open');div.setAttribute('aria-expanded',div.classList.contains('open')?'true':'false');completeMilestone('curriculum');setStatus(`Week ${w[0]} ${div.classList.contains('open')?'opened':'collapsed'}`)};
+  div.addEventListener('click',toggle);div.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle()}});weeksBody.appendChild(div);
+});
+
+const a1=document.getElementById('a1'),a2=document.getElementById('a2'),a3=document.getElementById('a3');
+let labelsOn=true,axesOn=true,exploded=false,lastPose=null;
+function rad(d){return d*Math.PI/180}
+function applyExplodedTransforms(){
+  const map=exploded?{link1:'translate(-20 0)',j1:'translate(-20 0)',link2:'translate(0 -14)',j2:'translate(-6 -8)',link3:'translate(20 -24)',j3:'translate(12 -18)'}:{};
+  ['link1','j1','link2','j2','link3','j3'].forEach(id=>document.getElementById(id).setAttribute('transform',map[id]||''));
+  if(lastPose){const off=exploded?{x:42,y:-30}:{x:0,y:0};document.getElementById('gripperGroup').setAttribute('transform',`translate(${lastPose.p3.x-500+off.x},${lastPose.p3.y-135+off.y})`)}
+}
+function updateLabels(base,p1,p2,p3){const t=[...document.querySelectorAll('.labels text')];if(t.length<5)return;t[0].setAttribute('x',base.x+62);t[0].setAttribute('y',base.y+18);t[1].setAttribute('x',base.x+24);t[1].setAttribute('y',base.y-12);t[2].setAttribute('x',p1.x+22);t[2].setAttribute('y',p1.y-10);t[3].setAttribute('x',p2.x+22);t[3].setAttribute('y',p2.y-10);t[4].setAttribute('x',p3.x+34);t[4].setAttribute('y',p3.y+5)}
+function updateRobot(userAction=true){
+  const A1=+a1.value,A2=+a2.value,A3=+a3.value;document.getElementById('a1v').textContent=A1+'°';document.getElementById('a2v').textContent=A2+'°';document.getElementById('a3v').textContent=A3+'°';
+  const base={x:340,y:336},L1=94,L2=108,L3=86;const t1=rad(-90+A1*.35),t2=t1+rad(A2),t3=t2+rad(A3);
+  const p1={x:base.x+L1*Math.cos(t1),y:base.y+L1*Math.sin(t1)},p2={x:p1.x+L2*Math.cos(t2),y:p1.y+L2*Math.sin(t2)},p3={x:p2.x+L3*Math.cos(t3),y:p2.y+L3*Math.sin(t3)};lastPose={base,p1,p2,p3};
+  const l1=document.getElementById('link1'),l2=document.getElementById('link2'),l3=document.getElementById('link3');
+  l1.setAttribute('x1',base.x);l1.setAttribute('y1',base.y);l1.setAttribute('x2',p1.x);l1.setAttribute('y2',p1.y);l2.setAttribute('x1',p1.x);l2.setAttribute('y1',p1.y);l2.setAttribute('x2',p2.x);l2.setAttribute('y2',p2.y);l3.setAttribute('x1',p2.x);l3.setAttribute('y1',p2.y);l3.setAttribute('x2',p3.x);l3.setAttribute('y2',p3.y);
+  document.getElementById('j2').setAttribute('cx',p1.x);document.getElementById('j2').setAttribute('cy',p1.y);document.getElementById('j3').setAttribute('cx',p2.x);document.getElementById('j3').setAttribute('cy',p2.y);updateLabels(base,p1,p2,p3);applyExplodedTransforms();
+  const nearLimit=Math.abs(A1)>80||A2>100||A2<-70||Math.abs(A3)>90;document.getElementById('robotFeedback').innerHTML=nearLimit?'<span class="warn">Joint-limit warning:</span> this pose is close to a configured motion limit.':'<span class="ok">Configuration valid.</span> Current joint positions are within prototype limits.';
+  if(userAction){completeMilestone('visualization');setStatus('Visualizing robot')}
+}
+[a1,a2,a3].forEach(x=>x.addEventListener('input',()=>updateRobot(true)));
+function toggleLabels(){labelsOn=!labelsOn;document.querySelector('.labels').style.display=labelsOn?'':'none';document.getElementById('labelsBtn').classList.toggle('toggle-on',labelsOn);completeMilestone('visualization');setStatus(labelsOn?'Labels enabled':'Labels hidden')}
+function toggleAxes(){axesOn=!axesOn;document.getElementById('axesGroup').style.display=axesOn?'':'none';document.getElementById('axesBtn').classList.toggle('toggle-on',axesOn);completeMilestone('visualization');setStatus(axesOn?'Axes enabled':'Axes hidden')}
+function toggleExploded(){exploded=!exploded;document.getElementById('explodeBtn').classList.toggle('toggle-on',exploded);applyExplodedTransforms();document.getElementById('robotFeedback').innerHTML=exploded?'<span class="ok">Exploded view enabled.</span> Major robot elements are spatially separated for inspection.':'<span class="ok">Assembled view restored.</span> Components are shown in their kinematic configuration.';completeMilestone('visualization');setStatus(exploded?'Exploded view':'Assembled view')}
+function resetRobot(){a1.value=0;a2.value=35;a3.value=45;exploded=false;labelsOn=true;axesOn=true;document.querySelector('.labels').style.display='';document.getElementById('axesGroup').style.display='';document.getElementById('labelsBtn').classList.add('toggle-on');document.getElementById('axesBtn').classList.add('toggle-on');document.getElementById('explodeBtn').classList.remove('toggle-on');updateRobot(true)}
+updateRobot(false);
+
+const sequence=['Base','Shoulder link','Elbow link','Wrist','Gripper','Sensor'];let installed=[],dragged=null,selectedPart=null;let supportMode='Guided';
+function updateAssemblyMeter(){document.getElementById('assemblyCount').textContent=`${installed.length} / ${sequence.length} installed`;document.getElementById('assemblyFill').style.width=(installed.length/sequence.length*100)+'%'}
+function selectPart(part){selectedPart=part;document.querySelectorAll('.part').forEach(p=>p.classList.toggle('selected',p.dataset.part===part));attemptInstall(installed.length,part)}
+function buildSlots(){
+  const slots=document.getElementById('slots');slots.innerHTML='';sequence.forEach((s,i)=>{const el=document.createElement('div');el.className='slot'+(installed[i]?' filled':'');el.dataset.index=i;const prompt=supportMode==='Independent'?'Assembly step':`Expected: ${s}`;el.innerHTML=`<span class="stepbubble">${i+1}</span><strong>${installed[i]||prompt}</strong>${installed[i]?'<span class="small" style="margin-left:6px">verified</span>':''}`;el.ondragover=e=>e.preventDefault();el.ondrop=e=>{e.preventDefault();attemptInstall(+el.dataset.index,dragged)};slots.appendChild(el)});
+  [...document.querySelectorAll('.part')].forEach(p=>{p.style.display=installed.includes(p.dataset.part)?'none':'flex';p.tabIndex=0;p.setAttribute('role','button');p.setAttribute('aria-label',`Install ${p.dataset.part}`);p.ondragstart=()=>{dragged=p.dataset.part};p.onclick=()=>selectPart(p.dataset.part);p.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selectPart(p.dataset.part)}}});updateAssemblyMeter();
+}
+function attemptInstall(index,part){
+  if(!part)return false;if(index!==installed.length){document.getElementById('assemblyFeedback').innerHTML='<span class="bad">Sequence error:</span> complete the previous assembly dependency first.';setStatus('Assembly sequence error');return false}
+  if(part!==sequence[index]){document.getElementById('assemblyFeedback').innerHTML=`<span class="warn">Incorrect component:</span> ${part} cannot be installed at step ${index+1}. ${supportMode==='Independent'?'Re-evaluate the mechanical dependency.':`The required component is ${sequence[index]}.`}`;setStatus('Assembly component error');return false}
+  installed.push(part);selectedPart=null;buildSlots();if(installed.length===sequence.length){document.getElementById('assemblyFeedback').innerHTML='<span class="ok">Assembly complete.</span> Configuration and dependency check passed.';completeMilestone('assembly');setStatus('Assembly complete')}else{document.getElementById('assemblyFeedback').innerHTML=`<span class="ok">${part} installed.</span> Continue to assembly step ${installed.length+1}.`}return true
+}
+function resetAssembly(){installed=[];dragged=null;selectedPart=null;buildSlots();document.getElementById('assemblyFeedback').textContent='Assembly reset. Begin by installing the robot base. You can drag components or click them in sequence.';setStatus('Assembly reset')}
+buildSlots();
+
+const programLessons={
+  motion:{week:'Week 5',title:'Program a basic pick-and-place cycle',desc:'Create a safe motion sequence using Home, speed, Pick/Place poses and gripper actions. Sensor logic is intentionally not required yet.',success:'Correct order • speed 10–100% • successful transfer • return Home',file:'week5_motion.rbt',starter:`HOME()\nSET_SPEED(50)`,example:['HOME()','SET_SPEED(50)','MOVEJ(PICK)','CLOSE_GRIPPER()','MOVEL(PLACE)','OPEN_GRIPPER()','HOME()'],fault:`HOME()\nSET_SPEED(130)\nMOVEL(PLACE)\nCLOSE_GRIPPER()\nMOVEJ(PICK)\nOPEN_GRIPPER()\nHOME()`,sensor:false,flow:['HOME','PICK','GRIP','PLACE','RELEASE','HOME']},
+  debug:{week:'Week 6',title:'Diagnose and repair a faulty robot program',desc:'The editor starts with deliberate faults. Use validation feedback to identify unsafe speed and incorrect sequencing, then correct the program and run it successfully.',success:'Find the faults • correct unsafe speed • restore the safe sequence • execute without errors',file:'week6_debug.rbt',starter:`HOME()\nSET_SPEED(130)\nMOVEL(PLACE)\nCLOSE_GRIPPER()\nMOVEJ(PICK)\nOPEN_GRIPPER()\nHOME()`,example:['HOME()','SET_SPEED(50)','MOVEJ(PICK)','CLOSE_GRIPPER()','MOVEL(PLACE)','OPEN_GRIPPER()','HOME()'],fault:`HOME()\nSET_SPEED(130)\nMOVEL(PLACE)\nCLOSE_GRIPPER()\nMOVEJ(PICK)\nOPEN_GRIPPER()\nHOME()`,sensor:false,flow:['CHECK','PICK','GRIP','PLACE','RELEASE','HOME']},
+  sensor:{week:'Week 7',title:'Add sensor-triggered conditional control',desc:'Extend the motion program so robot action begins only after object presence is confirmed. The pseudo-code makes the sensor condition visible for educational purposes.',success:'Wait for object • confirm detection • execute inside IF block • transfer object • return Home',file:'week7_sensor.rbt',starter:`HOME()\nSET_SPEED(50)\nWAIT_FOR_OBJECT()`,example:['HOME()','SET_SPEED(50)','WAIT_FOR_OBJECT()','IF_OBJECT_DETECTED()','MOVEJ(PICK)','CLOSE_GRIPPER()','MOVEL(PLACE)','OPEN_GRIPPER()','END_IF()','HOME()'],fault:`HOME()\nSET_SPEED(50)\nMOVEJ(PICK)\nCLOSE_GRIPPER()\nWAIT_FOR_OBJECT()\nMOVEL(PLACE)\nOPEN_GRIPPER()\nHOME()`,sensor:true,flow:['SCAN','DETECT','PICK','GRIP','PLACE','RELEASE','HOME']}
+};
+let activeProgramLesson='motion',isRunning=false;
+function getProgramLines(){return document.getElementById('code').value.split(/\n+/).map(x=>x.trim()).filter(Boolean)}
+function expectedForLesson(){return programLessons[activeProgramLesson].example}
+function validateProgram(lines=getProgramLines(),lessonId=activeProgramLesson){
+  const lesson=programLessons[lessonId],expected=lesson.example,errors=[];
+  const known=['HOME()','MOVEJ(PICK)','MOVEL(PLACE)','CLOSE_GRIPPER()','OPEN_GRIPPER()','WAIT_FOR_OBJECT()','IF_OBJECT_DETECTED()','END_IF()'];
+  lines.forEach((line,i)=>{if(/^SET_SPEED\(\d+\)$/.test(line)){const n=+line.match(/\d+/)[0];if(n<10||n>100)errors.push(`Step ${i+1}: speed ${n}% is outside the safe prototype range (10–100%).`)}else if(!known.includes(line))errors.push(`Step ${i+1}: unknown command ${line}.`) });
+  if(lines.length!==expected.length)errors.push(`Command count: expected ${expected.length}, found ${lines.length}.`);
+  const max=Math.max(lines.length,expected.length);
+  for(let i=0;i<max;i++){
+    const actual=lines[i],target=expected[i];
+    if(target==='SET_SPEED(50)'){
+      if(!/^SET_SPEED\(\d+\)$/.test(actual||''))errors.push(`Step ${i+1}: expected SET_SPEED(value), found ${actual||'[missing]'}.`)
+    }else if(actual!==target)errors.push(`Step ${i+1}: expected ${target||'[no command]'}, found ${actual||'[missing]'}.`)
+  }
+  return {valid:errors.length===0,errors,expected,lesson};
+}
+function insertCmd(cmd){const ta=document.getElementById('code');const start=ta.selectionStart??ta.value.length,end=ta.selectionEnd??start;const before=ta.value.slice(0,start),after=ta.value.slice(end);const needsBefore=before.length&&!before.endsWith('\n');const needsAfter=after.length&&!after.startsWith('\n');const val=(needsBefore?'\n':'')+cmd+(needsAfter?'\n':'');ta.value=before+val+after;const pos=before.length+val.length;ta.focus();ta.setSelectionRange(pos,pos);setStatus(`Inserted ${cmd}`)}
+function renderProgramFlow(){const flow=document.getElementById('programFlow');flow.innerHTML='';programLessons[activeProgramLesson].flow.forEach((s,i)=>{const el=document.createElement('div');el.className='flow-step';el.dataset.flow=i;el.textContent=s;flow.appendChild(el)})}
+function setFlowStep(index){document.querySelectorAll('#programFlow .flow-step').forEach((el,i)=>{el.classList.toggle('active',i===index);el.classList.toggle('done',i<index)})}
+function setSensor(state,headline,subtext=''){const l=document.getElementById('sensorLight');l.className='sensor-light'+(state?' '+state:'');document.getElementById('sensorText').textContent=headline;document.getElementById('sensorSubtext').textContent=subtext||headline}
+function setWorkcellState(robot='Home',gripper='Open'){document.getElementById('robotState').textContent=robot;document.getElementById('gripperState').textContent=gripper;document.getElementById('workGrip').classList.toggle('closed',gripper==='Closed')}
+function setWorkcellPose(pose){const s1=document.getElementById('workSeg1'),s2=document.getElementById('workSeg2'),g=document.getElementById('workGrip');if(pose==='pick'){s1.style.transform='rotate(34deg)';s2.style.transform='rotate(-18deg)';g.style.transform='translate(-14px,9px)'}else if(pose==='place'){s1.style.transform='rotate(-10deg)';s2.style.transform='rotate(62deg)';g.style.transform='translate(15px,-2px)'}else{s1.style.transform='rotate(15deg)';s2.style.transform='rotate(45deg)';g.style.transform='none'}}
+function resetObject(){const obj=document.getElementById('obj');obj.style.transition='none';obj.style.left='190px';obj.style.bottom='28px';void obj.offsetWidth;obj.style.transition='all .6s'}
+function resetWorkcell(){resetObject();setWorkcellPose('home');setWorkcellState('Home','Open');setFlowStep(-1);const lesson=programLessons[activeProgramLesson];if(lesson.sensor)setSensor('','Standby','Waiting for the program to start the sensor check.');else setSensor('','Not required','Sensor logic is introduced in Week 7.')}
+function switchProgrammingLesson(id){if(isRunning)return;activeProgramLesson=id;const lesson=programLessons[id];document.querySelectorAll('.program-tab').forEach(b=>b.classList.toggle('active',b.dataset.programLesson===id));document.getElementById('programLessonTitle').textContent=`${lesson.week} — ${lesson.title}`;document.getElementById('programLessonDesc').textContent=lesson.desc;document.getElementById('programSuccess').textContent=lesson.success;document.getElementById('codeFileLabel').textContent=lesson.file;document.getElementById('code').value=lesson.starter;document.getElementById('workcellTitle').textContent=id==='sensor'?'Sensor-triggered pick-and-place':'Pick-and-place execution';document.getElementById('workcellHelp').textContent=id==='debug'?'Correct the faulty program first. A valid program will then execute the same physical transfer shown here.':id==='sensor'?'The robot must wait for object detection before entering the motion sequence.':'The robot should move to Pick, grip the object, transfer it to Place, release it, and return Home.';document.querySelectorAll('.sensor-command').forEach(b=>b.classList.toggle('dimmed',!lesson.sensor));renderProgramFlow();resetWorkcell();document.getElementById('console').textContent=id==='debug'?'FAULTY PROGRAM LOADED\nUse Validate to identify the problems, then edit the code and run it.':`TASK READY\nComplete the ${lesson.week} routine, then validate or run it.`;setStatus(`${lesson.week} programming task`)}
+function loadProgramExample(){if(isRunning)return;document.getElementById('code').value=programLessons[activeProgramLesson].example.join('\n');document.getElementById('console').textContent='CORRECT EXAMPLE LOADED\nYou can validate it or run the workcell demonstration.';resetWorkcell();setStatus('Correct example loaded')}
+function clearProgram(){if(isRunning)return;document.getElementById('code').value='';document.getElementById('console').textContent='EDITOR CLEARED\nUse the command palette or type the routine manually.';resetWorkcell();setStatus('Program cleared')}
+function resetCode(){switchProgrammingLesson(activeProgramLesson)}
+function introduceError(){if(isRunning)return;document.getElementById('code').value=programLessons[activeProgramLesson].fault;document.getElementById('console').textContent='FAULT INJECTED\nThis version intentionally contains unsafe or incorrectly ordered logic. Click Validate to diagnose it.';resetWorkcell();setStatus('Fault injected')}
+function validateCurrentProgram(){const r=validateProgram(),con=document.getElementById('console');if(r.valid){con.textContent=`VALIDATION PASSED\n${r.lesson.week}: command order and safety checks are correct.\nNext action: Run Program to observe the workcell.`;setStatus('Program valid')}else{con.textContent='VALIDATION FAILED\n- '+[...new Set(r.errors)].join('\n- ')+'\n\nNext action: correct the highlighted sequence using the task brief above.';setStatus('Program invalid')}return r.valid}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms))}
+async function runProgram(){
+  if(isRunning)return;const result=validateProgram(),con=document.getElementById('console');
+  if(!result.valid){con.textContent='PROGRAM STOPPED\nThe routine failed the pre-run safety/sequence check.\n\nProblems:\n- '+[...new Set(result.errors)].join('\n- ')+'\n\nUse Validate and correct the program before execution.';setSensor('','Blocked','Execution is blocked until the program is valid.');setStatus('Programming error');return}
+  isRunning=true;document.getElementById('runBtn').disabled=true;resetWorkcell();setStatus('Program running');con.textContent='PRE-RUN CHECK: PASSED\nBeginning execution...';
+  const lesson=programLessons[activeProgramLesson],obj=document.getElementById('obj');let flow=0;
+  if(lesson.sensor){setFlowStep(flow++);setSensor('busy','Scanning','Checking the object-detection zone...');setWorkcellState('Home','Open');await sleep(650);setFlowStep(flow++);setSensor('active','Object detected','Presence confirmed. Conditional motion is enabled.');con.textContent+='\nSensor: object detected → IF condition TRUE.';await sleep(550)}
+  else {setSensor('','Not required','This task focuses on motion/sequencing.');setFlowStep(flow++)}
+  setFlowStep(flow++);setWorkcellPose('pick');setWorkcellState('Moving to Pick','Open');con.textContent+='\nMOVEJ(PICK)';await sleep(600);obj.style.left='118px';obj.style.bottom='105px';
+  setFlowStep(flow++);setWorkcellState('At Pick','Closed');con.textContent+='\nCLOSE_GRIPPER()';await sleep(450);
+  setFlowStep(flow++);setWorkcellPose('place');setWorkcellState('Moving to Place','Closed');con.textContent+='\nMOVEL(PLACE)';obj.style.left='480px';obj.style.bottom='88px';await sleep(750);
+  setFlowStep(flow++);setWorkcellState('At Place','Open');con.textContent+='\nOPEN_GRIPPER()';obj.style.left='505px';obj.style.bottom='28px';await sleep(500);
+  setFlowStep(flow++);setWorkcellPose('home');setWorkcellState('Home','Open');con.textContent+='\nHOME()';await sleep(500);
+  document.querySelectorAll('#programFlow .flow-step').forEach(el=>{el.classList.remove('active');el.classList.add('done')});
+  con.textContent+=`\n\nPROGRAM COMPLETE\n${lesson.week} task passed: object placed in target zone and robot returned Home.\nCritical errors: 0`;
+  if(lesson.sensor)setSensor('active','Cycle complete','Sensor condition was satisfied before robot motion.');completeMilestone('programming');setStatus('Program complete');isRunning=false;document.getElementById('runBtn').disabled=false
+}
+switchProgrammingLesson('motion');
+
+function applySupportToLab(){
+  if(supportMode==='Guided'){labelsOn=true;axesOn=true}else if(supportMode==='Assisted'){labelsOn=true;axesOn=false}else{labelsOn=false;axesOn=false}
+  document.querySelector('.labels').style.display=labelsOn?'':'none';document.getElementById('axesGroup').style.display=axesOn?'':'none';document.getElementById('labelsBtn').classList.toggle('toggle-on',labelsOn);document.getElementById('axesBtn').classList.toggle('toggle-on',axesOn);buildSlots();
+}
+function setSupport(level,userAction=true){supportMode=level;document.getElementById('supportTitle').textContent='Current support: '+level;const data={Guided:'Full instructional support is active: labels and coordinate axes remain visible, assembly dependencies are named, and proactive guidance is provided.',Assisted:'Reduced support is active: labels remain visible, coordinate axes are hidden, and the learner receives goal-level prompts rather than full step guidance.',Independent:'Minimal support is active: routine visual scaffolds are hidden and assembly steps no longer reveal the required component.'};document.getElementById('supportContent').textContent=data[level];document.querySelectorAll('.support-card').forEach(c=>c.classList.toggle('active',c.dataset.level===level));document.getElementById('supportHint').classList.remove('show');applySupportToLab();if(userAction){completeMilestone('education');setStatus(level+' support')}}
+function requestHint(){const h=document.getElementById('supportHint');const hints={Guided:'Hint: follow the visible sequence and use the labels/axes to connect component names with their spatial roles.',Assisted:'Hint: check the current goal, then inspect the latest system status or error message before changing the robot state.',Independent:'Independent mode intentionally suppresses routine hints. Only critical safety feedback should guide the learner.'};h.textContent=hints[supportMode];h.classList.add('show');setStatus('Contextual hint shown')}
+setSupport('Guided',false);
+
+function clearQuizStyles(){document.querySelectorAll('.q').forEach(q=>q.classList.remove('correct','incorrect'));document.querySelectorAll('.q label').forEach(l=>l.classList.remove('correct-answer','wrong-answer'))}
+function gradeQuiz(){
+  clearQuizStyles();let score=0,answered=0;for(let i=1;i<=5;i++){const q=document.querySelectorAll('.q')[i-1],v=document.querySelector(`input[name=q${i}]:checked`);if(v){answered++;const correct=+v.value===1;if(correct)score++;q.classList.add(correct?'correct':'incorrect');q.querySelectorAll('label').forEach(l=>{const inp=l.querySelector('input');if(inp.value==='1')l.classList.add('correct-answer');if(inp.checked&&inp.value!=='1')l.classList.add('wrong-answer')})}}
+  const out=document.getElementById('quizResult');if(answered<5){out.innerHTML=`<div class="score-orb">${answered}/5</div><div><span class="warn">Incomplete:</span> answer all five questions before final grading.</div>`;setStatus('Assessment incomplete');return}
+  const pct=score*20;out.innerHTML=pct>=80?`<div class="score-orb">${pct}%</div><div><span class="ok">Strong readiness.</span><br><span class="small">Correct responses: ${score}/5. Proceed to the integrated practical task.</span></div>`:`<div class="score-orb">${pct}%</div><div><span class="warn">Review recommended.</span><br><span class="small">Correct responses: ${score}/5. Revisit the highlighted concepts before continuing.</span></div>`;completeMilestone('assessment');setStatus('Assessment complete')
+}
+function resetQuiz(){document.getElementById('quiz').reset();clearQuizStyles();document.getElementById('quizResult').innerHTML='<div class="score-orb">—</div><div>No assessment submitted yet.</div>';setStatus('Assessment reset')}
+
+function setCheck(name,pass,msg){const el=document.querySelector(`[data-check="${name}"]`);el.classList.remove('pass','fail');el.classList.add(pass?'pass':'fail');el.querySelector('.verify-state').textContent=msg}
+function runSystemCheck(){
+  const checks={
+    navigation:()=>navButtons.length===7&&document.querySelectorAll('.screen').length===7,
+    curriculum:()=>weeks.length===12&&document.querySelectorAll('.week-card').length===12,
+    visualization:()=>!!(a1&&a2&&a3&&document.getElementById('link1')&&document.getElementById('gripperGroup')),
+    assembly:()=>sequence.length===6&&document.querySelectorAll('.part').length===6&&document.querySelectorAll('.slot').length===6,
+    programming:()=>validateProgram(programLessons.motion.example,'motion').valid&&!validateProgram(programLessons.motion.fault.split('\n'),'motion').valid&&validateProgram(programLessons.sensor.example,'sensor').valid,
+    education:()=>['Guided','Assisted','Independent'].every(x=>document.querySelector(`.support-card[data-level="${x}"]`)),
+    assessment:()=>document.querySelectorAll('#quiz .q').length===5&&document.querySelectorAll('#quiz input[type=radio][value="1"]').length===5
+  };let passed=0;Object.entries(checks).forEach(([name,fn])=>{let ok=false;try{ok=!!fn()}catch(e){ok=false}setCheck(name,ok,ok?'Operational':'Check failed');if(ok)passed++});const total=Object.keys(checks).length;document.getElementById('verificationSummary').innerHTML=passed===total?`<span class="ok">${passed}/${total} checks passed.</span> Core prototype components are operational in this browser.`:`<span class="warn">${passed}/${total} checks passed.</span> One or more components require attention.`;setStatus(passed===total?'Functional check passed':'Functional check incomplete')
+}
+recomputeProgress();
+</script>
+</body>
+</html>
